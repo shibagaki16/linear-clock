@@ -1,9 +1,11 @@
-# ChokuSen_Clock
+# linear-clock
 
 <p>時計を直線にしました。<br>
 <b>『直線時計［ChokuSen Clock］』</b>は時刻としての「今」の居場所を可視化するWebアプリです。<br>
 単位時間の上での現在を、数直線上の位置で表します。
 </p>
+
+<p>アプリ：<a href="https://shibagaki16.github.io/linear-clock/">https://shibagaki16.github.io/linear-clock/</a></p>
 
 <p><h2>＜操作方法＞</h2>
 方向キー上（↑）：単位時間を大きく<br>
@@ -19,7 +21,3 @@
 ８：１百年紀（世紀）<br>
 ９：１千年紀
 </p>
-
-
-
-a
