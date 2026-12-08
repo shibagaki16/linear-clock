@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- 直線の時計：目盛りの線と、いまを指す赤い線 -->
+  <rect width="32" height="32" rx="7" fill="#111115"/>
+  <path d="M5 17H27M9 14.5V17M16 14.5V17M23 14.5V17" fill="none" stroke="#f0f0f0" stroke-width="2" stroke-linecap="square"/>
+  <path d="M19.5 10V24" stroke="#f00000" stroke-opacity="0.8" stroke-width="2.2"/>
+</svg>
