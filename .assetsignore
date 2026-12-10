@@ -1,0 +1,9 @@
+# 静的ファイルとして公開しないもの（リポジトリの管理用・説明・元の素材）
+.git
+.gitignore
+.assetsignore
+.DS_Store
+.wrangler
+wrangler.jsonc
+README.md
+brand/

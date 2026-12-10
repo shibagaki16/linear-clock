@@ -1,0 +1,20 @@
+// Cloudflare Workers の設定（静的なファイルだけを配信する。Worker のコードはない）
+// https://linear-clock.shibagaki16.jp/
+//
+// 手でデプロイするとき：このフォルダで `npx wrangler deploy`
+// Cloudflare のダッシュボードでこの Worker を GitHub（shibagaki16/linear-clock）とつなぐと、
+// main に push するたびに同じ `npx wrangler deploy` が走る（ビルドのコマンドはいらない）
+// 公開しないファイルは .assetsignore に書く
+{
+  "name": "linear-clock",
+  "compatibility_date": "2026-11-01",
+  // *.workers.dev の URL では配信しない
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "linear-clock.shibagaki16.jp", "custom_domain": true }
+  ],
+  "assets": {
+    "directory": "."
+  }
+}
