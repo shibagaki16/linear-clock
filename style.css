@@ -6,4 +6,14 @@ html,body{
     padding: 0;
     background-color: rgb(17, 17, 21);
     overflow: hidden;
+    /* スマホで下へスワイプしたときの「引っぱって更新」やはね返りを止める */
+    overscroll-behavior: none;
+}
+canvas{
+    display: block;
+    /* スワイプ・ピンチをブラウザのスクロールや拡大ではなく時計の操作に使う */
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
 }

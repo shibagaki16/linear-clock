@@ -31,6 +31,14 @@ let rightText;
 const tr_time = 28;
 let refScale_Tick = 80;
 let nGap = 3;
+let needlePos = 0;
+let rightText2;
+let left_ref_N;
+let right_ref_N;
+let right_ref2_N;
+let leftScale_P;
+let rightScale_P;
+let pendingAction = null;
 const Titles = ["1 minute","1 hour","1 day","1 week","1 month","1 year","1 decade","1 century","1 Millennium"]
 
 
@@ -62,11 +70,22 @@ function drawLoop(){
     //目盛りの刻み　0:一分, 1:一時間, 2:一日, 3:一週間, 4:一ヵ月, 5:一年, 6:十年紀（一年代）, 7:百年紀（一世紀）, 8:千年紀
     intervalArray = [60,60,24,7,monthLength,yearLength,10,10,10];
 
-    //画面更新
+    //今年の何日目か（0始まり）と、1年のうちの進み具合（0〜1）
+    const dayOfYear = Math.round((new Date(yearNow, monthNow, dateNow) - new Date(yearNow, 0, 1)) / 86400000);
+    const yearFrac = (dayOfYear + hourNow/24 + minuteNow/1440) / yearLength;
+
+    //画面更新（高解像度ディスプレイではピクセル比の分だけ細かく描く）
     ww = window.innerWidth;
     wh = window.innerHeight;
-    cs.width = ww;
-    cs.height = wh;
+    const dpr = window.devicePixelRatio || 1;
+    if(cs.width != Math.round(ww*dpr) || cs.height != Math.round(wh*dpr)){
+        cs.width = Math.round(ww*dpr);
+        cs.height = Math.round(wh*dpr);
+        cs.style.width = ww + "px";
+        cs.style.height = wh + "px";
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.textAlign = "start";
     ctx.clearRect(0, 0, ww, wh);
     refScale_Tick = wh / 10;
 
@@ -89,22 +108,22 @@ function drawLoop(){
                 if(timeUnit == 2){
                     tr_able = 1;
                 }
-                else if((dayNow == 6 && timeUnit == 3) || (dateNow == monthLength-1 && timeUnit == 4)){
+                else if((dayNow == 6 && timeUnit == 3) || (dateNow == monthLength && timeUnit == 4)){
                     tr_able = 1;
                 }
-                else if(dateNow == monthLength-1 && monthNow == 11){
+                else if(dateNow == monthLength && monthNow == 11){
                     if(timeUnit == 5){
                         tr_able = 1;
                     }
-                    else if(parseInt(String(yearNow).slice(3),10) == 9){
+                    else if(yearNow % 10 == 9){
                         if(timeUnit == 6){
                             tr_able = 1;
                         }
-                        else if(parseInt(String(yearNow).slice(2),10) == 99){
+                        else if(yearNow % 100 == 99){
                             if(timeUnit == 7){
                                 tr_able = 1;
                             }
-                            else if(parseInt(String(yearNow).slice(1),10) == 999){
+                            else if(yearNow % 1000 == 999){
                                 if(timeUnit == 8){
                                     tr_able = 1;
                                 }
@@ -163,33 +182,29 @@ function drawLoop(){
         case 0:
             needlePos = scaleInterval*(secondNow + milliNow/1000)+nGap;
             break;
-        case 1:    
-            needlePos = scaleInterval*(minuteNow + secondNow/60)+nGap; 
+        case 1:
+            needlePos = scaleInterval*(minuteNow + (secondNow + milliNow/1000)/60)+nGap;
             break;
-        case 2:    
-            needlePos = scaleInterval*(hourNow + minuteNow/60)+nGap; 
+        case 2:
+            needlePos = scaleInterval*(hourNow + (minuteNow + secondNow/60)/60)+nGap;
             break;
-        case 3:    
-            needlePos = scaleInterval*(dayNow + hourNow/24)+nGap;
+        case 3:
+            needlePos = scaleInterval*(dayNow + (hourNow + minuteNow/60)/24)+nGap;
             break;
         case 4:
-            needlePos = scaleInterval*(dateNow - 1 + hourNow/24)+nGap;
+            needlePos = scaleInterval*(dateNow - 1 + (hourNow + minuteNow/60)/24)+nGap;
             break;
-        case 5:    
-            const y = `${new Date().getFullYear()}/1/1`
-            const nt = new Date(y).getTime();
-            const t = Date.now() - nt;
-            const d = Math.floor( t / 1000 / 60 / 60 / 24 );
-            needlePos = scaleInterval*(d)+nGap; 
+        case 5:
+            needlePos = scaleInterval*(yearFrac * yearLength)+nGap;
             break;
-        case 6:    
-            needlePos = scaleInterval*(parseInt(String(yearNow).slice(3),10) + monthNow/12)+nGap; 
+        case 6:
+            needlePos = scaleInterval*(yearNow % 10 + yearFrac)+nGap;
             break;
-        case 7:    
-            needlePos = scaleInterval/10*(parseInt(String(yearNow).slice(2),10) + monthNow/12)+nGap; 
+        case 7:
+            needlePos = scaleInterval/10*(yearNow % 100 + yearFrac)+nGap;
             break;
-        case 8:    
-            needlePos = scaleInterval/100*(parseInt(String(yearNow).slice(1) + monthNow/12),10)+nGap; 
+        case 8:
+            needlePos = scaleInterval/100*(yearNow % 1000 + yearFrac)+nGap;
             break;
     }
     //色
@@ -207,9 +222,10 @@ function drawLoop(){
     if(transition2 == 1){
         left_ref = ww/10 + offsetLine;
         right_ref = 9*ww/10 + offsetLine;
-        scaleDev = intervalArray[unit_P];
+        //新しい（大きい）単位の目盛りのうち、今いる1区間に古い目盛り全体を縮める
+        scaleDev = intervalArray[timeUnit];
         scaleInterval = (right_ref - left_ref) / scaleDev;
-        leftScaleNum_W = Math.floor((needlePos)/scaleInterval);
+        leftScaleNum_W = Math.floor((needlePos - nGap)/scaleInterval);
         leftScale_W = left_ref + (scaleInterval * leftScaleNum_W);
         rightScale_W = leftScale_W + scaleInterval;
     }
@@ -237,23 +253,24 @@ function drawLoop(){
     switch(timeUnit){
         case 0:
             leftText = minuteNow;
-            rightText = minuteNow + 1;
-            rightText2 = minuteNow + 2;
+            rightText = (minuteNow + 1) % 60;
+            rightText2 = (minuteNow + 2) % 60;
             break;
         case 1:
             leftText = hourNow;
-            rightText = hourNow +1;
-            rightText2 = minuteNow + 2;
+            rightText = (hourNow + 1) % 24;
+            rightText2 = (hourNow + 2) % 24;
             break;
         case 2:
             leftText = dateNow;
-            rightText = dateNow + 1;
-            rightText2 = dateNow + 2;
+            rightText = new Date(yearNow, monthNow, dateNow + 1).getDate();
+            rightText2 = new Date(yearNow, monthNow, dateNow + 2).getDate();
             break;
         case 3:
-            leftText =  dateNow - dayNow;
-            rightText = dateNow - dayNow+7;
-            rightText2 = dateNow - dayNow+14;
+            //週の始まり（日曜）の日付。月をまたいでも正しい日付になるよう Date で数える
+            leftText = new Date(yearNow, monthNow, dateNow - dayNow).getDate();
+            rightText = new Date(yearNow, monthNow, dateNow - dayNow + 7).getDate();
+            rightText2 = new Date(yearNow, monthNow, dateNow - dayNow + 14).getDate();
             break;
         case 4:
             leftText = monthNow+1;
@@ -280,15 +297,16 @@ function drawLoop(){
             rightText = (Math.floor(yearNow / 10)*10 + 10) + "s";
             rightText2 = (Math.floor(yearNow / 10)*10 + 20) + "s";
             break;
+        //針は「xx00年」を区切りにしているので、番号もそれに合わせる（2000年は21世紀の頭として表示）
         case 7:
-            leftText = Math.ceil(yearNow / 100);
-            rightText = Math.ceil(yearNow / 100) + 1;
-            rightText2 = Math.ceil(yearNow / 100) + 2;
+            leftText = Math.floor(yearNow / 100) + 1;
+            rightText = Math.floor(yearNow / 100) + 2;
+            rightText2 = Math.floor(yearNow / 100) + 3;
             break;
         case 8:
-            leftText = Math.ceil(yearNow / 1000);
-            rightText = Math.ceil(yearNow / 1000) + 1;
-            rightText2 = Math.ceil(yearNow / 1000) + 2;
+            leftText = Math.floor(yearNow / 1000) + 1;
+            rightText = Math.floor(yearNow / 1000) + 2;
+            rightText2 = Math.floor(yearNow / 1000) + 3;
             break;
     }
     let Title = Titles[timeUnit];
@@ -300,17 +318,19 @@ function drawLoop(){
     }
     let tsz;
     let ssz;
-    if(refScale_Tick > 40){
-        tsz = refScale_Tick;
-        ssz = refScale_Tick*3/5;
+    //縦長の画面では文字が横にはみ出さないよう、幅からも大きさを抑える
+    const fontBase = Math.min(refScale_Tick, ww / 12);
+    if(fontBase > 40){
+        tsz = fontBase;
+        ssz = fontBase*3/5;
     }
     else{
         tsz = 40;
         ssz = 24;
     }
-    //タイトル文字
+    //タイトル文字（左下の shibagaki16.jp へのリンクと重ならない高さに置く）
     ctx.font = '600 '+ tsz +'px sans-serif';
-    ctx.fillText(Title, ssz,wh - ssz);
+    ctx.fillText(Title, ssz, wh - Math.max(ssz, 30 + tsz/4));
     //目盛り文字
     ctx.font = '600 '+ ssz +'px sans-serif';
     ctx.textAlign = "center"
@@ -318,6 +338,8 @@ function drawLoop(){
     ctx.fillText(rightText, right_ref+nGap, wh/2 - refScale_Tick * 1.3);
     ctx.fillText(rightText2, right_ref2+nGap, wh/2 - refScale_Tick * 1.3);
 
+    //切り替えのアニメーション中でなければ、下の2つの目盛りは透明なので描かない
+    if(transition2 != 0){
     //1の目盛り(内側)
     //基準目盛り
     let refScale_Tick_N;
@@ -411,19 +433,30 @@ function drawLoop(){
         const numScale_Tick = 20
         ctx.fillRect(left_ref_P - (scaleInterval_P * i),wh/2-refScale_Tick_P/2,tick_s,refScale_Tick_P/2);
     }
+    }
 
+
+    //アニメーション中に受けた操作を、終わってから実行する
+    if(pendingAction && transition1 == 0 && transition2 == 0){
+        const action = pendingAction;
+        pendingAction = null;
+        action();
+    }
 
     const end = Date.now();
-    setTimeout(drawLoop, 33 - (end - begin));
+    setTimeout(drawLoop, Math.max(0, 33 - (end - begin)));
 }
 
+//単位を1つ大きく／小さくする。切り替えられたら true を返す
 function scaleUp(){
     if(timeUnit < 8 && transition2 == 0 && transition1 == 0){
         unit_P = timeUnit;
         timeUnit++;
         pastNeedlepos = needlePos;
         transition2 = 1;
+        return true;
     }
+    return false;
 }
 function scaleDown(){
     if(timeUnit > 0 && transition2 == 0 && transition1 == 0){
@@ -434,90 +467,147 @@ function scaleDown(){
         right_ref = 9*ww/10 + offsetLine;
         scaleDev = intervalArray[unit_P];
         scaleInterval = (right_ref - left_ref) / scaleDev;
-        leftScaleNum_P = Math.floor(pastNeedlepos/scaleInterval);
+        leftScaleNum_P = Math.floor((pastNeedlepos - nGap)/scaleInterval);
         leftScale_P= left_ref + (scaleInterval * leftScaleNum_P);
         rightScale_P = leftScale_P + scaleInterval;
         scaleInterval_P = scaleInterval;
         transition2 = 1;
+        return true;
+    }
+    return false;
+}
+//数字キーで単位を選ぶ。となりの単位ならアニメーションで、離れた単位ならすぐに切り替える
+function setUnit(unit){
+    if(transition1 != 0 || transition2 != 0){
+        return false;
+    }
+    if(unit == timeUnit + 1){
+        return scaleUp();
+    }
+    else if(unit == timeUnit - 1){
+        return scaleDown();
+    }
+    timeUnit = unit;
+    return true;
+}
+//操作を受け付ける。切り替えアニメーションや繰り上がりの最中なら、終わるまで待ってから実行する（最後の1回分だけ覚える）
+function request(action){
+    pendingAction = null;
+    if(!action()){
+        pendingAction = action;
     }
 }
 
+//キー操作（テンキーの数字も使える）
 document.addEventListener('keydown', event => {
-    if (event.code === 'ArrowUp') {
-        scaleUp();
+    if (event.metaKey || event.ctrlKey || event.altKey || event.isComposing) {
+        return;
     }
-    if (event.code === 'ArrowDown') {
-        scaleDown();
+    if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        request(scaleUp);
     }
-    if (event.code === 'Digit1') {
-        if(transition1 == 0){
-            timeUnit = 0;
-        }
+    else if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        request(scaleDown);
     }
-    if (event.code === 'Digit2') {
-        if(transition1 == 0){
-            timeUnit = 1;
-        }
-    }
-    if (event.code === 'Digit3') {
-        if(transition1 == 0){
-            timeUnit = 2;
-        }
-    }
-    if (event.code === 'Digit4') {
-        if(transition1 == 0){
-            timeUnit = 3;
-        }
-    }
-    if (event.code === 'Digit5') {
-        if(transition1 == 0){
-            timeUnit = 4;
-        }
-    }
-    if (event.code === 'Digit6') {
-        if(transition1 == 0){
-            timeUnit = 5;
-        }
-    }
-    if (event.code === 'Digit7') {
-        if(transition1 == 0){
-            timeUnit = 6;
-        }
-    }
-    if (event.code === 'Digit8') {
-        if(transition1 == 0){
-            timeUnit = 7;
-        }
-    }
-    if (event.code === 'Digit9') {
-        if(transition1 == 0){
-            timeUnit = 8;
+    else {
+        //キーの位置で見るので、数字キーが別の文字を出すキーボード配列でも動く
+        const digit = /^(?:Digit|Numpad)([1-9])$/.exec(event.code);
+        if (digit) {
+            const unit = Number(digit[1]) - 1;
+            request(() => setUnit(unit));
         }
     }
 });
-let startY;
-let endY;
-let startT;
-let endT;
 
-window.addEventListener('touchstart', (event) =>  {
+//マウスホイール・トラックパッド
+//奥へ回す（上へスクロール）と小さい単位、手前へ回すと大きい単位。トラックパッドのピンチも同じ向き
+//慣性スクロールで何段も進まないよう、ひと続きの操作では1段だけ動かす
+let wheelSum = 0;
+let wheelLast = 0;
+let wheelDone = false;
+window.addEventListener('wheel', (event) => {
+    event.preventDefault();
+    const now = Date.now();
+    if(now - wheelLast > 300){
+        wheelSum = 0;
+        wheelDone = false;
+    }
+    wheelLast = now;
+    if(wheelDone){
+        return;
+    }
+    wheelSum += event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY;
+    if(Math.abs(wheelSum) >= 40){
+        wheelDone = true;
+        request(wheelSum > 0 ? scaleUp : scaleDown);
+    }
+}, { passive: false });
 
-    startT = Date.now();
-    startY = event.touches[0].pageY;
-  })
-  window.addEventListener('touchmove', (event) =>  {
-
-    endY = event.changedTouches[0].pageY;
-  })
-
-  window.addEventListener('touchend', (event) =>  {
-
-    endT = Date.now();
-    difT = endT - startT;
-    if(difT > 10 && difT < 1000){
-    if( 0 < (endY - startY) ) {
-      scaleDown();
-    } else {
-      scaleUp();
-    }}
-  })
+//タッチ操作
+//上へスワイプ：大きい単位、下へスワイプ：小さい単位
+//ピンチアウト（2本指で広げる）：小さい単位、ピンチイン：大きい単位
+let touchStartX = null;
+let touchStartY = null;
+let touchStartT = 0;
+let pinchStart = 0;
+let pinchNow = 0;
+function pinchDistance(touches){
+    return Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY);
+}
+window.addEventListener('touchstart', (event) => {
+    //左下のリンクなど、キャンバスの外を触ったときは何もしない
+    if(event.target !== cs){
+        touchStartY = null;
+        pinchStart = 0;
+        return;
+    }
+    if(event.touches.length == 1){
+        touchStartX = event.touches[0].clientX;
+        touchStartY = event.touches[0].clientY;
+        touchStartT = Date.now();
+        pinchStart = 0;
+    }
+    else if(event.touches.length == 2){
+        touchStartY = null;
+        pinchStart = pinchNow = pinchDistance(event.touches);
+    }
+}, { passive: true });
+window.addEventListener('touchmove', (event) => {
+    if(pinchStart > 0 && event.touches.length == 2){
+        pinchNow = pinchDistance(event.touches);
+    }
+}, { passive: true });
+window.addEventListener('touchend', (event) => {
+    if(pinchStart > 0){
+        if(event.touches.length < 2){
+            const ratio = pinchNow / pinchStart;
+            if(ratio > 1.25){
+                request(scaleDown);
+            }
+            else if(ratio < 0.8){
+                request(scaleUp);
+            }
+            pinchStart = 0;
+        }
+        return;
+    }
+    if(touchStartY === null){
+        return;
+    }
+    const t = event.changedTouches[0];
+    const dx = t.clientX - touchStartX;
+    const dy = t.clientY - touchStartY;
+    const dt = Date.now() - touchStartT;
+    touchStartY = null;
+    //軽く触れただけ・横向きのスワイプ・ゆっくりすぎる動きは数えない
+    if(dt > 1000 || Math.abs(dy) < 30 || Math.abs(dy) < Math.abs(dx)){
+        return;
+    }
+    request(dy > 0 ? scaleDown : scaleUp);
+}, { passive: true });
+window.addEventListener('touchcancel', () => {
+    touchStartY = null;
+    pinchStart = 0;
+}, { passive: true });
