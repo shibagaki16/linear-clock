@@ -1,5 +1,5 @@
 {
-  "work": "直線時計---Linear-Clock",
+  "work": "linear-clock",
   "ground": "#111115",
   "html": ["index.html"],
   "path": { "color": "#f0f0f0" }

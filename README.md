@@ -3,7 +3,7 @@
 
 # 直線時計 - Linear Clock
 
-[`shibagaki16.jp/works/直線時計---Linear-Clock/`](https://shibagaki16.jp/works/%E7%9B%B4%E7%B7%9A%E6%99%82%E8%A8%88---Linear-Clock/)
+[`shibagaki16.jp/works/linear-clock/`](https://shibagaki16.jp/works/linear-clock/)
 <!-- /shibagaki16:header -->
 
 <p>時計を直線にしました。<br>
