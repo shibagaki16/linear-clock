@@ -2,10 +2,15 @@
 <html lang="ja">
     <head>
         <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="theme-color" content="#111115">
         <title>直線時計 - Linear Clock</title>
         <link rel="stylesheet" href="style.css">
+        <link rel="manifest" href="manifest.webmanifest">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-status-bar-style" content="black">
+        <meta name="apple-mobile-web-app-title" content="直線時計">
         <!-- shibagaki16:icon -->
         <link rel="icon" href="favicon.svg" type="image/svg+xml">
         <link rel="icon" href="favicon.ico" sizes="32x32">
@@ -14,6 +19,33 @@
     </head>
     <body>
         <canvas id="myCanvas" role="img" aria-label="直線時計：今の時刻を数直線上の位置で表します。上下キー・数字キー・ホイール・スワイプ・ピンチで単位時間を変えられます。"></canvas>
+
+        <!-- 操作の説明（初めて開いたとき・「?」・タップで出る） -->
+        <button class="help-toggle" id="helpToggle" type="button" aria-label="操作の説明" aria-expanded="false" aria-controls="help">?</button>
+        <div class="help" id="help" role="dialog" aria-label="操作の説明" aria-hidden="true">
+            <p class="help-title">直線時計の操作</p>
+            <dl class="help-list for-pointer">
+                <dt>↑ ↓</dt><dd>単位時間を大きく・小さく</dd>
+                <dt>1〜9</dt><dd>単位時間を選ぶ（1 分 … 9 千年紀）</dd>
+                <dt>ホイール・2本指</dt><dd>単位時間を変える</dd>
+                <dt>ピンチ</dt><dd>広げると小さく、つまむと大きく</dd>
+                <dt>F・ダブルクリック</dt><dd>全画面（画面を消さない）</dd>
+                <dt>W</dt><dd>週の始まりを日曜・月曜で切り替え</dd>
+                <dt>?</dt><dd>この説明を出す・しまう</dd>
+            </dl>
+            <dl class="help-list for-touch">
+                <dt>上へスワイプ・つまむ</dt><dd>単位時間を大きく</dd>
+                <dt>下へスワイプ・広げる</dt><dd>単位時間を小さく</dd>
+                <dt>ダブルタップ</dt><dd>全画面（画面を消さない）</dd>
+                <dt>タップ</dt><dd>この説明を出す</dd>
+            </dl>
+            <div class="help-buttons">
+                <button type="button" id="weekStartButton">週の始まり：日曜</button>
+                <button type="button" id="fullscreenButton">全画面にする</button>
+            </div>
+            <p class="help-note" id="installNote" hidden>共有メニューの「ホーム画面に追加」で、全画面の置き時計として使えます。</p>
+        </div>
+
         <script src="ChokusenTokei.js"></script>
 
         <!-- shibagaki16:path -->
